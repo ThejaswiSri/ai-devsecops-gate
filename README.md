@@ -1,3 +1,5 @@
+![CI Pipeline](https://github.com/ThejaswiSri/ai-devsecops-gate/actions/workflows/ci.yml/badge.svg)
+
 # AI DevSecOps Review Gate
 
 An automated security review gate built with FastAPI, static code analysis tools (`bandit`, `ruff`), and Google Gemini AI. It inspects incoming GitHub Pull Requests, detects potential security vulnerabilities, generates AI-driven code remediation reports, and posts review comments back to GitHub.
@@ -14,4 +16,4 @@ An automated security review gate built with FastAPI, static code analysis tools
 
 ### 1. Activate Virtual Environment
 ```powershell
-.\venv\Scripts\Activate.ps1
+.\venv\Scripts\activate
