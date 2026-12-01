@@ -1,6 +1,7 @@
+import os
 import hmac
 import hashlib
-from fastapi import FastAPI, Request, HTTPException, Header, BackgroundTasks, status
+from fastapi import FastAPI, Request, HTTPException, Header, BackgroundTasks
 from app.diff_parser import DiffParser
 from app.scanner import SecurityScanner
 from app.ai_engine import AIEngine
@@ -11,7 +12,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-GITHUB_WEBHOOK_SECRET = "my_secret_key"
+GITHUB_WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "my_secret_key")
 github_client = GitHubClient()
 
 SAMPLE_DIFF = """diff --git a/app/utils.py b/app/utils.py
@@ -82,6 +83,7 @@ async def github_webhook(
     x_hub_signature_256: str = Header(None)
 ):
     body = await request.body()
+    verify_signature(body, x_hub_signature_256)
     
     if x_github_event == "pull_request":
         payload = await request.json()

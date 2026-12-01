@@ -1,6 +1,9 @@
+import json
+import hmac
+import hashlib
 import pytest
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import app, GITHUB_WEBHOOK_SECRET
 from app.diff_parser import DiffParser
 from app.scanner import SecurityScanner
 
@@ -39,7 +42,28 @@ def test_webhook_endpoint_returns_200():
         "number": 1,
         "repository": {"full_name": "test-user/test-repo"}
     }
-    headers = {"X-GitHub-Event": "pull_request"}
-    response = client.post("/webhook", json=payload, headers=headers)
+    raw_body = json.dumps(payload).encode("utf-8")
+    signature = "sha256=" + hmac.new(
+        GITHUB_WEBHOOK_SECRET.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    headers = {
+        "X-GitHub-Event": "pull_request",
+        "X-Hub-Signature-256": signature,
+        "Content-Type": "application/json"
+    }
+    response = client.post("/webhook", content=raw_body, headers=headers)
     assert response.status_code == 200
     assert response.json()["status"] == "received"
+
+def test_webhook_rejects_missing_signature():
+    payload = {
+        "action": "opened",
+        "number": 1,
+        "repository": {"full_name": "test-user/test-repo"}
+    }
+    headers = {"X-GitHub-Event": "pull_request"}
+    response = client.post("/webhook", json=payload, headers=headers)
+    assert response.status_code == 403
