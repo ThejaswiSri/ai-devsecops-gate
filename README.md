@@ -1,19 +1,24 @@
-![CI Pipeline](https://github.com/ThejaswiSri/ai-devsecops-gate/actions/workflows/ci.yml/badge.svg)
+# AI DevSecOps Gate
 
-# AI DevSecOps Review Gate
+An automated pull-request security gate built with **FastAPI**, **Bandit**, **Ruff**, and **Google Gemini AI**. It intercepts GitHub pull request webhooks, verifies payload authenticity via **HMAC-SHA256**, runs static security analysis, posts AI-generated remediation guidance, and enforces merge-blocking **GitHub Commit Status checks**.
 
-An automated security review gate built with FastAPI, static code analysis tools (`bandit`, `ruff`), and Google Gemini AI. It inspects incoming GitHub Pull Requests, detects potential security vulnerabilities, generates AI-driven code remediation reports, and posts review comments back to GitHub.
+- **Live Service:** `https://ai-devsecops-gate.onrender.com`
+- **Live Demo PR:** [Pull Request #1 — Automated Vulnerability Detection & Merge Block](https://github.com/ThejaswiSri/ai-devsecops-gate/pull/1)
 
-## Architecture
+---
 
-- **`app/main.py`**: Webhook listener handling GitHub PR events and background processing pipeline.
-- **`app/diff_parser.py`**: Extracts added code snippets and modified lines from Git diff patches.
-- **`app/scanner.py`**: Executes static security analysis checks using `bandit` and `ruff`.
-- **`app/ai_engine.py`**: Interacts with the Google GenAI SDK to generate vulnerability explanations, code fixes, and PR gate verdicts.
-- **`app/github_client.py`**: Posts review summary comments directly to GitHub PR threads.
+## Architecture & Pipeline Flow
 
-## Quick Start
-
-### 1. Activate Virtual Environment
-```powershell
-.\venv\Scripts\activate
+```text
+GitHub Pull Request Event
+         │
+         ▼  (POST /webhook + X-Hub-Signature-256)
+FastAPI Security Gate (Render)
+         │
+         ├──► 1. HMAC-SHA256 Signature Verification
+         ├──► 2. Unified Diff Parser (Extracts added Python code)
+         ├──► 3. Static Security Analysis (Bandit + Ruff)
+         ├──► 4. Gemini AI Triage (Risk Explanation, Secure Fix, Priority)
+         └──► 5. GitHub REST API Integration
+                  ├── Posts inline PR review comment
+                  └── Sets commit status check ('failure' / 'success')
