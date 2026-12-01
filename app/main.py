@@ -43,6 +43,7 @@ def process_pull_request_event(payload: dict):
     pr_action = payload.get("action")
     pr_number = payload.get("number")
     repo_name = payload.get("repository", {}).get("full_name")
+    commit_sha = payload.get("pull_request", {}).get("head", {}).get("sha")
     
     print(f"\n[+] [WORKER] Processing PR #{pr_number} ({pr_action}) for {repo_name}", flush=True)
 
@@ -50,11 +51,14 @@ def process_pull_request_event(payload: dict):
     parsed_files = DiffParser.parse_patch(SAMPLE_DIFF)
     print(f"[+] [WORKER] Extracted {len(parsed_files)} Python file(s) from diff.", flush=True)
 
+    total_issues = 0
+
     # 2. Static Security Scanning
     for f in parsed_files:
         print(f"\n[+] [SCANNER] Scanning file: {f['file_path']}", flush=True)
         scan_results = SecurityScanner.scan_code(f['added_code'], f['file_path'])
         all_issues = scan_results['bandit_issues'] + scan_results['ruff_issues']
+        total_issues += len(all_issues)
         print(f"    - Total Security Findings: {len(all_issues)}", flush=True)
 
         # 3. AI Security Assessment
@@ -66,6 +70,23 @@ def process_pull_request_event(payload: dict):
             # 4. Post GitHub Review Comment
             print(f"\n[+] [GITHUB CLIENT] Dispatching review comment to GitHub PR...", flush=True)
             github_client.post_pr_comment(repo_name, pr_number, ai_review)
+
+    # 5. Update Merge-Blocking Commit Status
+    if commit_sha:
+        if total_issues > 0:
+            github_client.set_commit_status(
+                repo_name,
+                commit_sha,
+                "failure",
+                f"Blocked: {total_issues} security issue(s) detected by AI DevSecOps Gate."
+            )
+        else:
+            github_client.set_commit_status(
+                repo_name,
+                commit_sha,
+                "success",
+                "Passed: No security issues detected."
+            )
 
 @app.get("/")
 def home():
